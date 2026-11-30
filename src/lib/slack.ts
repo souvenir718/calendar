@@ -64,13 +64,15 @@ export async function notifySlackLeave(params: {
       ? `${formatKoreanDate(params.date)} ~ ${formatKoreanDate(params.endDate)}`
       : formatKoreanDate(params.date);
 
-  const action = params.isUpdated ? "로 변경되었습니다" : "사용 예정입니다";
   let leaveLabel = "연차";
   if (params.category === "AM_HALF") leaveLabel = "오전 반차";
   if (params.category === "PM_HALF") leaveLabel = "오후 반차";
   if (params.category === "BIRTHDAY_HALF") leaveLabel = "생일 반차";
 
-  const text = `*${range}* ${leaveLabel} ${action}.\n업무에 참고 부탁드립니다 🙇‍♂️`;
+  const statusLine = params.isUpdated
+    ? `*${range}* ${leaveLabel}로 변경되었습니다.`
+    : `*${range}* ${leaveLabel} 사용 예정입니다.`;
+  const text = `${statusLine}\n업무에 참고 부탁드립니다 🙇‍♂️`;
 
   const attachments = [
     {

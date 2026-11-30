@@ -4,7 +4,7 @@ import { useTheme } from "next-themes";
 import { useSyncExternalStore } from "react";
 
 export function ThemeToggle() {
-    const { theme, setTheme } = useTheme();
+    const { resolvedTheme, setTheme } = useTheme();
     const mounted = useSyncExternalStore(
         () => () => {},
         () => true,
@@ -13,17 +13,24 @@ export function ThemeToggle() {
 
     if (!mounted) {
         return (
-            <button className="w-9 h-9 p-2 rounded-lg bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-gray-400" />
+            <button
+                type="button"
+                className="w-9 h-9 p-2 rounded-lg bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-gray-400"
+                aria-label="Toggle Dark Mode"
+            />
         );
     }
 
+    const isDark = resolvedTheme === "dark";
+
     return (
         <button
-            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+            type="button"
+            onClick={() => setTheme(isDark ? "light" : "dark")}
             className="p-2 rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-gray-500 dark:text-gray-400 transition-colors"
             aria-label="Toggle Dark Mode"
         >
-            {theme === "dark" ? (
+            {isDark ? (
                 <svg
                     xmlns="http://www.w3.org/2000/svg"
                     fill="none"

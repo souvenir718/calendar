@@ -4,7 +4,15 @@ import { useState } from "react";
 import type { Schedule } from "@/types/schedule";
 import type { UpdateScheduleInput } from "@/lib/scheduleApi";
 import { CategorySelect } from "@/components/CategorySelect";
+import { useEmployees } from "@/hooks/useEmployees";
 import { ModalShell } from "./ModalShell";
+
+const LEAVE_CATEGORIES: ReadonlySet<Schedule["category"]> = new Set([
+  "DAY_OFF",
+  "AM_HALF",
+  "PM_HALF",
+  "BIRTHDAY_HALF",
+]);
 
 const CATEGORY_DISPLAY: Record<
   NonNullable<Schedule["category"]>,
@@ -64,6 +72,11 @@ export function ScheduleDetailModal({
 }: ScheduleDetailModalProps) {
   const [isEditing, setIsEditing] = useState(false);
   const [title, setTitle] = useState(schedule.title);
+  const [employeeId, setEmployeeId] = useState<number | null>(
+    schedule.employeeId ?? null,
+  );
+  const [employeeOpen, setEmployeeOpen] = useState(false);
+  const [sendSlack, setSendSlack] = useState(true);
   const [date, setDate] = useState(schedule.date ?? "");
   const [endDate, setEndDate] = useState(schedule.endDate ?? "");
   const [time, setTime] = useState(schedule.time ?? "");
@@ -79,12 +92,34 @@ export function ScheduleDetailModal({
   const [dateError, setDateError] = useState("");
   const [showToast, setShowToast] = useState(false);
 
+  const isLeave = LEAVE_CATEGORIES.has(category);
+  const { data: employees = [] } = useEmployees();
+  const matchedEmployeeId =
+    employeeId ??
+    (LEAVE_CATEGORIES.has(schedule.category)
+      ? (employees.find((emp) => emp.name === schedule.title)?.id ?? null)
+      : null);
+  const selectedEmployee = employees.find(
+    (emp) => emp.id === matchedEmployeeId,
+  );
+
   const categoryKey = (schedule.category ?? "OTHER") as NonNullable<
     Schedule["category"]
   >;
   const categoryMeta = CATEGORY_DISPLAY[categoryKey];
 
   const handleStartEdit = () => {
+    setTitle(schedule.title);
+    setEmployeeId(schedule.employeeId ?? null);
+    setEmployeeOpen(false);
+    setSendSlack(true);
+    setDate(schedule.date ?? "");
+    setEndDate(schedule.endDate ?? "");
+    setTime(schedule.time ?? "");
+    setDescription(schedule.description ?? "");
+    setCategory(schedule.category ?? "OTHER");
+    setDateError("");
+    setSaveError("");
     setIsEditing(true);
   };
 
@@ -92,6 +127,9 @@ export function ScheduleDetailModal({
     setIsEditing(false);
     setSaveError("");
     setTitle(schedule.title);
+    setEmployeeId(schedule.employeeId ?? null);
+    setEmployeeOpen(false);
+    setSendSlack(true);
     setDate(schedule.date ?? "");
     setEndDate(schedule.endDate ?? "");
     setTime(schedule.time ?? "");
@@ -106,8 +144,16 @@ export function ScheduleDetailModal({
       return;
     }
 
-    const trimmedTitle = title.trim();
-    if (!trimmedTitle || !date) {
+    const resolvedTitle = isLeave
+      ? (selectedEmployee?.name ?? "")
+      : title.trim();
+
+    if (!resolvedTitle || !date) {
+      setDateError(
+        isLeave
+          ? "이름과 시작일을 선택해주세요."
+          : "제목과 시작일을 입력해주세요.",
+      );
       return;
     }
 
@@ -124,12 +170,14 @@ export function ScheduleDetailModal({
     try {
       await onUpdate({
         id: schedule.id,
-        title: trimmedTitle,
+        title: resolvedTitle,
         date,
-        endDate: endDate || undefined,
-        time: time || undefined,
-        description: description || undefined,
+        endDate: endDate || null,
+        time: time || null,
+        description: description.trim() ? description : null,
         category,
+        employeeId: isLeave ? (matchedEmployeeId ?? null) : null,
+        sendSlack: isLeave ? sendSlack : undefined,
       });
       setIsEditing(false);
     } catch {
@@ -198,7 +246,13 @@ export function ScheduleDetailModal({
               일정
             </div>
             {isEditing ? (
-              <CategorySelect value={category} onChange={setCategory} />
+              <CategorySelect
+                value={category}
+                onChange={(nextCategory) => {
+                  setCategory(nextCategory);
+                  setEmployeeOpen(false);
+                }}
+              />
             ) : (
               <span
                 className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium ${
@@ -210,12 +264,68 @@ export function ScheduleDetailModal({
             )}
           </div>
           {isEditing ? (
-            <input
-              className="w-full text-sm md:text-base font-semibold text-gray-900 dark:text-gray-100 border border-gray-300 dark:border-slate-600 rounded-lg px-3 py-2 bg-white dark:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-              placeholder="일정 제목을 입력하세요"
-            />
+            isLeave ? (
+              <div className="space-y-1.5">
+                <div className="relative text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setEmployeeOpen((prev) => !prev)}
+                    className="w-full bg-white dark:bg-slate-700 border border-gray-300 dark:border-slate-600 rounded-lg px-3 py-2 flex items-center justify-between focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 hover:bg-gray-50 dark:hover:bg-slate-600 text-gray-900 dark:text-gray-100 transition-colors"
+                  >
+                    <span>{selectedEmployee?.name ?? "이름 선택"}</span>
+                    <span className="text-gray-400 text-[10px]">▾</span>
+                  </button>
+
+                  {employeeOpen && (
+                    <div className="absolute z-20 mt-1 w-full bg-white dark:bg-slate-800 border border-gray-200 dark:border-slate-700 rounded-lg shadow-lg max-h-48 overflow-auto">
+                      {employees.map((emp) => {
+                        const isActive = emp.id === matchedEmployeeId;
+                        return (
+                          <button
+                            key={emp.id}
+                            type="button"
+                            onClick={() => {
+                              setEmployeeId(emp.id);
+                              setTitle(emp.name);
+                              setEmployeeOpen(false);
+                            }}
+                            className={`w-full px-3 py-2 text-left flex items-center justify-between text-xs transition-colors ${
+                              isActive
+                                ? "bg-indigo-50 dark:bg-indigo-900/30 text-indigo-600 dark:text-indigo-400 font-semibold"
+                                : "text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-slate-700"
+                            }`}
+                          >
+                            <span>{emp.name}</span>
+                            {isActive && (
+                              <span className="text-indigo-500 dark:text-indigo-400 text-[11px] ml-2">
+                                ✓
+                              </span>
+                            )}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                <label className="flex items-center gap-2 text-xs text-gray-600 dark:text-gray-300 pt-0.5">
+                  <input
+                    type="checkbox"
+                    checked={sendSlack}
+                    onChange={(e) => setSendSlack(e.target.checked)}
+                    className="rounded border-gray-300 dark:border-slate-600 text-indigo-500 focus:ring-indigo-500"
+                  />
+                  변경 시 슬랙 알림 보내기
+                </label>
+              </div>
+            ) : (
+              <input
+                className="w-full text-sm md:text-base font-semibold text-gray-900 dark:text-gray-100 border border-gray-300 dark:border-slate-600 rounded-lg px-3 py-2 bg-white dark:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+                placeholder="일정 제목을 입력하세요"
+              />
+            )
           ) : (
             <div className="text-sm md:text-base font-semibold text-gray-900 dark:text-gray-100 break-words">
               {schedule.title}
@@ -347,7 +457,12 @@ export function ScheduleDetailModal({
               <button
                 type="button"
                 onClick={handleSave}
-                disabled={saving || isDeleting || !title.trim() || !date}
+                disabled={
+                  saving ||
+                  isDeleting ||
+                  !date ||
+                  (isLeave ? !selectedEmployee : !title.trim())
+                }
                 className="px-3 py-1.5 rounded-lg bg-indigo-500 hover:bg-indigo-600 text-xs font-medium text-white shadow-sm transition-all active:scale-95 disabled:opacity-60 disabled:active:scale-100"
               >
                 {saving ? "저장 중..." : "저장"}

@@ -21,18 +21,32 @@ export async function PATCH(req: Request, context: Ctx) {
       return new NextResponse("Invalid id", { status: 400 });
     }
 
-    const body = await req.json();
+    const existing = await prisma.schedule.findUnique({
+      where: { id },
+    });
 
-    const employeeId =
+    if (!existing) {
+      return new NextResponse("Not found", { status: 404 });
+    }
+
+    const body = await req.json();
+    const nextCategory = body.category ?? existing.category;
+    const nextIsLeave = isLeaveCategory(nextCategory);
+
+    let employeeId =
       body.employeeId === null
         ? null
         : body.employeeId
           ? Number(body.employeeId)
           : undefined;
 
+    if (!nextIsLeave) {
+      employeeId = null;
+    }
+
     let title = body.title ?? undefined;
 
-    if (employeeId && isLeaveCategory(body.category)) {
+    if (employeeId && nextIsLeave) {
       const employee = await prisma.employee.findUnique({
         where: { id: employeeId },
       });
@@ -42,17 +56,27 @@ export async function PATCH(req: Request, context: Ctx) {
       title = employee.name;
     }
 
+    const normalizeNullableText = (value: unknown) => {
+      if (value === undefined) return undefined;
+      if (value === null) return null;
+      if (typeof value === "string") {
+        const trimmed = value.trim();
+        return trimmed.length > 0 ? trimmed : null;
+      }
+      return undefined;
+    };
+
     const updated = await prisma.schedule.update({
       where: { id },
       data: {
-        // 필드가 없으면 업데이트하지 않도록 undefined 유지
+        // 필드가 없으면 업데이트하지 않도록 undefined 유지, null/빈 문자열은 삭제(null)
         title,
-        description: body.description ?? undefined,
-        time: body.time ?? undefined,
+        description: normalizeNullableText(body.description),
+        time: normalizeNullableText(body.time),
         category: body.category ?? undefined,
         date: body.date ? toDateOnly(body.date) : undefined,
         endDate:
-          body.endDate === null
+          body.endDate === null || body.endDate === ""
             ? null
             : body.endDate
               ? toDateOnly(body.endDate)
@@ -61,8 +85,20 @@ export async function PATCH(req: Request, context: Ctx) {
       },
     });
 
-    // 연차(DAY_OFF)로 수정된 경우 슬랙 알림
-    if (isLeaveCategory(updated.category)) {
+    const existingEndYmd = existing.endDate ? toYmd(existing.endDate) : null;
+    const updatedEndYmd = updated.endDate ? toYmd(updated.endDate) : null;
+    const hasLeaveScheduleChanged =
+      existing.category !== updated.category ||
+      existing.title !== updated.title ||
+      toYmd(existing.date) !== toYmd(updated.date) ||
+      existingEndYmd !== updatedEndYmd;
+
+    // 휴가 핵심 정보(유형·사원·날짜)가 변경된 경우에만 슬랙 알림
+    if (
+      isLeaveCategory(updated.category) &&
+      body.sendSlack !== false &&
+      hasLeaveScheduleChanged
+    ) {
       await notifySlackLeave({
         title: updated.title,
         date: toYmd(updated.date),
@@ -76,6 +112,8 @@ export async function PATCH(req: Request, context: Ctx) {
 
     return NextResponse.json({
       ...updated,
+      description: updated.description ?? undefined,
+      time: updated.time ?? undefined,
       date: toYmd(updated.date),
       endDate: updated.endDate ? toYmd(updated.endDate) : undefined,
     });

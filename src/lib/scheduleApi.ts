@@ -7,7 +7,15 @@ export type CreateScheduleInput = Omit<
   "id" | "createdAt" | "updatedAt"
 > & { sendSlack?: boolean };
 
-export type UpdateScheduleInput = Omit<Schedule, "createdAt" | "updatedAt">;
+export type UpdateScheduleInput = Omit<
+  Schedule,
+  "createdAt" | "updatedAt" | "time" | "description" | "endDate"
+> & {
+  endDate?: string | null;
+  time?: string | null;
+  description?: string | null;
+  sendSlack?: boolean;
+};
 
 async function handleResponse<T>(res: Response): Promise<T> {
   if (!res.ok) {
