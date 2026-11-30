@@ -1,16 +1,9 @@
 import type { ScheduleCategory } from "@/types/schedule";
+import { SCHEDULE_CATEGORIES } from "@/constants/categories";
 
-const VALID_CATEGORIES: ReadonlySet<string> = new Set<ScheduleCategory>([
-  "DAY_OFF",
-  "AM_HALF",
-  "PM_HALF",
-  "BIRTHDAY_HALF",
-  "MEETING",
-  "IMPORTANT",
-  "PAYDAY",
-  "HOLIDAY",
-  "OTHER",
-]);
+const VALID_CATEGORIES: ReadonlySet<string> = new Set<ScheduleCategory>(
+  SCHEDULE_CATEGORIES,
+);
 
 const YMD_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_REGEX = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;

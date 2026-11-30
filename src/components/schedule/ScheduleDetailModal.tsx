@@ -4,57 +4,10 @@ import { useState } from "react";
 import type { Schedule } from "@/types/schedule";
 import type { UpdateScheduleInput } from "@/lib/scheduleApi";
 import { CategorySelect } from "@/components/CategorySelect";
+import { getCategoryMeta, isLeaveCategory } from "@/constants/categories";
 import { useEmployees } from "@/hooks/useEmployees";
 import { ModalShell } from "./ModalShell";
 
-const LEAVE_CATEGORIES: ReadonlySet<Schedule["category"]> = new Set([
-  "DAY_OFF",
-  "AM_HALF",
-  "PM_HALF",
-  "BIRTHDAY_HALF",
-]);
-
-const CATEGORY_DISPLAY: Record<
-  NonNullable<Schedule["category"]>,
-  { label: string; className: string }
-> = {
-  DAY_OFF: {
-    label: "연차",
-    className: "bg-emerald-50 text-emerald-700 border border-emerald-200",
-  },
-  AM_HALF: {
-    label: "오전반차",
-    className: "bg-sky-50 text-sky-700 border border-sky-200",
-  },
-  PM_HALF: {
-    label: "오후반차",
-    className: "bg-indigo-50 text-indigo-700 border border-indigo-200",
-  },
-  BIRTHDAY_HALF: {
-    label: "생일반차",
-    className: "bg-pink-50 text-pink-700 border border-pink-200",
-  },
-  IMPORTANT: {
-    label: "중요",
-    className: "bg-violet-50 text-violet-700 border border-violet-200",
-  },
-  MEETING: {
-    label: "미팅",
-    className: "bg-indigo-50 text-indigo-600 border border-indigo-100",
-  },
-  PAYDAY: {
-    label: "월급날",
-    className: "bg-amber-100 text-amber-800 border border-amber-300",
-  },
-  HOLIDAY: {
-    label: "공휴일",
-    className: "bg-red-50 text-red-700 border border-red-200",
-  },
-  OTHER: {
-    label: "기타",
-    className: "bg-slate-50 text-slate-600 border border-slate-200",
-  },
-};
 export type ScheduleDetailModalProps = {
   schedule: Schedule;
   isDeleting?: boolean;
@@ -92,21 +45,18 @@ export function ScheduleDetailModal({
   const [dateError, setDateError] = useState("");
   const [showToast, setShowToast] = useState(false);
 
-  const isLeave = LEAVE_CATEGORIES.has(category);
+  const isLeave = isLeaveCategory(category);
   const { data: employees = [] } = useEmployees();
   const matchedEmployeeId =
     employeeId ??
-    (LEAVE_CATEGORIES.has(schedule.category)
+    (isLeaveCategory(schedule.category)
       ? (employees.find((emp) => emp.name === schedule.title)?.id ?? null)
       : null);
   const selectedEmployee = employees.find(
     (emp) => emp.id === matchedEmployeeId,
   );
 
-  const categoryKey = (schedule.category ?? "OTHER") as NonNullable<
-    Schedule["category"]
-  >;
-  const categoryMeta = CATEGORY_DISPLAY[categoryKey];
+  const categoryMeta = getCategoryMeta(schedule.category);
 
   const handleStartEdit = () => {
     setTitle(schedule.title);
@@ -260,10 +210,10 @@ export function ScheduleDetailModal({
             ) : (
               <span
                 className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-medium ${
-                  categoryMeta?.className ?? ""
+                  categoryMeta.badgeClassName
                 }`}
               >
-                {categoryMeta?.label ?? "기타"}
+                {categoryMeta.label}
               </span>
             )}
           </div>

@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Schedule } from "@/types/schedule";
-import { CATEGORY_OPTIONS } from "@/constants/categoryOptions";
+import { CATEGORY_OPTIONS } from "@/constants/categories";
 
 export function CategorySelect({
   value,
@@ -15,6 +15,7 @@ export function CategorySelect({
     <div className="relative text-[10px]">
       {/* 선택된 값 */}
       <button
+        type="button"
         onClick={() => setOpen((p) => !p)}
         className="border border-gray-300 dark:border-slate-600 bg-white dark:bg-slate-700 px-2 py-1 rounded-md w-24 text-left flex justify-between items-center hover:bg-gray-50 dark:hover:bg-slate-600 text-gray-900 dark:text-gray-100 transition-colors"
       >
@@ -28,6 +29,7 @@ export function CategorySelect({
           {CATEGORY_OPTIONS.map((c) => (
             <button
               key={c.value}
+              type="button"
               onClick={() => {
                 onChange(c.value);
                 setOpen(false);

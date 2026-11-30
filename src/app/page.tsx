@@ -1,20 +1,8 @@
 import { HomePageClient } from "@/app/HomePageClient";
+import { getSeoulYearMonth } from "@/lib/date";
 import { getCachedSchedules } from "@/lib/scheduleCache";
 
 export const revalidate = 60;
-
-function getSeoulYearMonth() {
-  const formatter = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Seoul",
-    year: "numeric",
-    month: "numeric",
-  });
-  const parts = formatter.formatToParts(new Date());
-  const year = Number(parts.find((part) => part.type === "year")?.value);
-  const month = Number(parts.find((part) => part.type === "month")?.value);
-
-  return { year, month };
-}
 
 export default async function HomePage() {
   const initialViewDate = getSeoulYearMonth();

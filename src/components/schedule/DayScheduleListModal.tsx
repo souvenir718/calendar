@@ -1,6 +1,7 @@
 "use client";
 
 import type { Schedule } from "@/types/schedule";
+import { getCategoryMeta, getCategoryPrefix } from "@/constants/categories";
 import { ModalShell } from "./ModalShell";
 
 type DayScheduleListModalProps = {
@@ -9,48 +10,6 @@ type DayScheduleListModalProps = {
   onClose: () => void;
   onScheduleClick: (schedule: Schedule) => void;
 };
-
-const CATEGORY_LABEL_MAP: Record<string, string> = {
-  MEETING: "미팅",
-  DAY_OFF: "연차",
-  AM_HALF: "오전반차",
-  PM_HALF: "오후반차",
-  BIRTHDAY_HALF: "생일반차",
-  IMPORTANT: "중요",
-  PAYDAY: "월급날",
-  HOLIDAY: "공휴일",
-  OTHER: "기타",
-};
-
-const CATEGORY_CLASS_MAP: Record<string, string> = {
-  MEETING: "bg-blue-100 text-blue-800 dark:bg-blue-900/50 dark:text-blue-100",
-  DAY_OFF:
-    "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-100",
-  AM_HALF:
-    "bg-sky-50 text-sky-700 border border-sky-200 dark:bg-sky-900/30 dark:text-sky-200 dark:border-sky-800",
-  PM_HALF:
-    "bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-900/30 dark:text-indigo-200 dark:border-indigo-800",
-  BIRTHDAY_HALF:
-    "bg-pink-50 text-pink-700 border border-pink-200 dark:bg-pink-900/30 dark:text-pink-200 dark:border-pink-800",
-  IMPORTANT:
-    "bg-violet-50 text-violet-700 border border-violet-200 border-l-4 border-l-violet-500 dark:bg-violet-900/30 dark:text-violet-200 dark:border-violet-800 dark:border-l-violet-500",
-  PAYDAY:
-    "bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-900/30 dark:text-amber-200 dark:border-amber-800",
-  HOLIDAY:
-    "bg-red-50 text-red-700 border border-red-200 border-l-4 border-l-red-500 dark:bg-red-900/30 dark:text-red-200 dark:border-red-800 dark:border-l-red-500",
-  OTHER: "bg-gray-100 text-gray-800 dark:bg-gray-700 dark:text-gray-200",
-};
-
-function getCategoryLabel(category?: string) {
-  if (!category) return "";
-  const label = CATEGORY_LABEL_MAP[category];
-  return label ? `[${label}] ` : "";
-}
-
-function getCategoryClasses(category?: string) {
-  const key = category && CATEGORY_CLASS_MAP[category] ? category : "OTHER";
-  return CATEGORY_CLASS_MAP[key];
-}
 
 export function DayScheduleListModal({
   date,
@@ -88,19 +47,16 @@ export function DayScheduleListModal({
               <button
                 type="button"
                 key={schedule.id}
-                className={`w-full text-left rounded-lg px-3 py-2 cursor-pointer transition-colors flex items-center gap-2 ${getCategoryClasses(
-                  schedule.category,
-                )} hover:brightness-95`}
+                className={`w-full text-left rounded-lg px-3 py-2 cursor-pointer transition-colors flex items-center gap-2 ${
+                  getCategoryMeta(schedule.category).cardClassName
+                } hover:brightness-95`}
                 onClick={() => {
                   onScheduleClick(schedule);
-                  // 모바일 UX상 리스트 모달은 닫는 게 자연스러울 수 있으나,
-                  // 사용자가 다시 돌아오고 싶을 수 있으므로 유지하거나 닫는 것은 부모의 결정에 따름.
-                  // 여기서는 단순히 클릭 이벤트만 전달.
                 }}
               >
                 <div className="flex-1 min-w-0">
                   <div className="text-sm font-medium break-words">
-                    {getCategoryLabel(schedule.category)}
+                    {getCategoryPrefix(schedule.category)}
                     {schedule.title}
                   </div>
                   {schedule.time && (

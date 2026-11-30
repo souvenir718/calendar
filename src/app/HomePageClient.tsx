@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   useSchedules,
   useCreateSchedule,
@@ -14,6 +8,7 @@ import {
   useUpdateSchedule,
   usePrefetchAdjacentSchedules,
 } from "@/hooks/useSchedules";
+import { useCurrentSeoulYearMonth } from "@/hooks/useSeoulToday";
 import type { Schedule } from "@/types/schedule";
 import { ScheduleCalendar } from "@/components/schedule/ScheduleCalendar";
 import { ScheduleCalendarSkeleton } from "@/components/schedule/ScheduleCalendarSkeleton";
@@ -26,46 +21,6 @@ type ViewDate = {
   year: number;
   month: number;
 };
-
-const EMPTY_MONTH_KEY = "";
-
-function subscribeToMonthStore() {
-  return () => {};
-}
-
-function getSeoulYearMonthKey() {
-  const formatter = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Seoul",
-    year: "numeric",
-    month: "numeric",
-  });
-  const parts = formatter.formatToParts(new Date());
-  const year = Number(parts.find((part) => part.type === "year")?.value);
-  const month = Number(parts.find((part) => part.type === "month")?.value);
-
-  return `${year}-${month}`;
-}
-
-function getServerMonthKey() {
-  return EMPTY_MONTH_KEY;
-}
-
-function useCurrentSeoulYearMonth(): ViewDate | null {
-  const monthKey = useSyncExternalStore(
-    subscribeToMonthStore,
-    getSeoulYearMonthKey,
-    getServerMonthKey,
-  );
-
-  return useMemo(() => {
-    if (monthKey === EMPTY_MONTH_KEY) {
-      return null;
-    }
-
-    const [year, month] = monthKey.split("-").map(Number);
-    return { year, month };
-  }, [monthKey]);
-}
 
 type HomePageClientProps = {
   initialViewDate: ViewDate;

@@ -2,16 +2,9 @@
 
 import { FormEvent, useState } from "react";
 import type { Schedule } from "@/types/schedule";
-import { CATEGORY_OPTIONS } from "@/constants/categoryOptions";
+import { CATEGORY_OPTIONS, isLeaveCategory } from "@/constants/categories";
 import { ModalShell } from "./ModalShell";
 import { useEmployees } from "@/hooks/useEmployees";
-
-const LEAVE_CATEGORIES: ReadonlySet<Schedule["category"]> = new Set([
-  "DAY_OFF",
-  "AM_HALF",
-  "PM_HALF",
-  "BIRTHDAY_HALF",
-]);
 
 export type ScheduleModalProps = {
   onClose: () => void;
@@ -85,7 +78,7 @@ function CreateScheduleForm({
   const [employeeOpen, setEmployeeOpen] = useState(false);
   const [dateError, setDateError] = useState("");
 
-  const isLeave = LEAVE_CATEGORIES.has(category);
+  const isLeave = isLeaveCategory(category);
   const { data: employees = [] } = useEmployees();
 
   const handleSubmit = async (e: FormEvent) => {

@@ -1,18 +1,15 @@
 import { ScheduleCategory } from "@/types/schedule";
+import {
+  CATEGORY_META,
+  isLeaveCategory,
+  LEAVE_CATEGORY_ORDER,
+  type LeaveCategory,
+} from "@/constants/categories";
 
 // const SLACK_WEBHOOK_URL = process.env.SLACK_WEBHOOK_URL
 const SLACK_WEBHOOK_URL = process.env.SLACK_GENERAL_WEBHOOK_URL;
 
-type LeaveCategory = Extract<
-  ScheduleCategory,
-  "DAY_OFF" | "AM_HALF" | "PM_HALF" | "BIRTHDAY_HALF"
->;
-
-export const isLeaveCategory = (c: ScheduleCategory): c is LeaveCategory =>
-  c === "DAY_OFF" ||
-  c === "AM_HALF" ||
-  c === "PM_HALF" ||
-  c === "BIRTHDAY_HALF";
+export { isLeaveCategory, type LeaveCategory };
 
 // YYYY-MM-DD -> 2024. 3. 4(월)
 const formatKoreanDate = (ymd: string) => {
@@ -64,10 +61,9 @@ export async function notifySlackLeave(params: {
       ? `${formatKoreanDate(params.date)} ~ ${formatKoreanDate(params.endDate)}`
       : formatKoreanDate(params.date);
 
-  let leaveLabel = "연차";
-  if (params.category === "AM_HALF") leaveLabel = "오전 반차";
-  if (params.category === "PM_HALF") leaveLabel = "오후 반차";
-  if (params.category === "BIRTHDAY_HALF") leaveLabel = "생일 반차";
+  const leaveLabel =
+    CATEGORY_META[params.category].slackLeaveLabel ??
+    CATEGORY_META[params.category].label;
 
   const statusLine = params.isUpdated
     ? `*${range}* ${leaveLabel}로 변경되었습니다.`
@@ -102,18 +98,6 @@ export async function notifySlackLeave(params: {
   await sendSlackMessage({ attachments });
 }
 
-const CATEGORY_LABEL: Record<ScheduleCategory, string> = {
-  DAY_OFF: "연차",
-  AM_HALF: "오전반차",
-  PM_HALF: "오후반차",
-  BIRTHDAY_HALF: "생일반차",
-  IMPORTANT: "중요",
-  MEETING: "미팅",
-  PAYDAY: "월급날",
-  HOLIDAY: "공휴일",
-  OTHER: "기타",
-};
-
 export async function notifySlackReminder(params: {
   title: string;
   date: string;
@@ -125,7 +109,7 @@ export async function notifySlackReminder(params: {
       ? `${formatKoreanDate(params.date)} ~ ${formatKoreanDate(params.endDate)}`
       : formatKoreanDate(params.date);
 
-  const label = CATEGORY_LABEL[params.category] || "일정";
+  const label = CATEGORY_META[params.category]?.label || "일정";
   const text = `*${range}* ${label} 리마인드 드립니다.\n업무에 참고 부탁드립니다 🙇‍♂️`;
 
   const attachments = [
@@ -156,13 +140,6 @@ export async function notifySlackReminder(params: {
   await sendSlackMessage({ attachments });
 }
 
-const LEAVE_CATEGORY_ORDER: LeaveCategory[] = [
-  "DAY_OFF",
-  "AM_HALF",
-  "PM_HALF",
-  "BIRTHDAY_HALF",
-];
-
 export async function notifySlackDailyLeave(params: {
   date: string;
   leaves: { name: string; category: LeaveCategory }[];
@@ -178,7 +155,7 @@ export async function notifySlackDailyLeave(params: {
     const names = grouped.get(category);
     if (!names || names.length === 0) return [];
     const sorted = [...names].sort((a, b) => a.localeCompare(b, "ko"));
-    return [`• *${CATEGORY_LABEL[category]}*: ${sorted.join(", ")}`];
+    return [`• *${CATEGORY_META[category].label}*: ${sorted.join(", ")}`];
   }).join("\n");
 
   await sendSlackMessage({
