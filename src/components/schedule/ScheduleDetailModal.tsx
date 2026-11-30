@@ -206,7 +206,11 @@ export function ScheduleDetailModal({
       const res = await fetch(`/api/schedules/${schedule.id}/notify`, {
         method: "POST",
       });
-      if (!res.ok) throw new Error("Failed");
+      if (!res.ok) {
+        const message = await res.text();
+        alert(message || "전송에 실패했습니다.");
+        return;
+      }
       setShowToast(true);
       setTimeout(() => setShowToast(false), 2000);
     } catch (e) {

@@ -2,19 +2,47 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { notifySlackReminder } from "@/lib/slack";
 import { toYmd } from "@/lib/date";
+import { parsePositiveIntId } from "@/lib/validation";
 
 export const runtime = "nodejs";
 
+const REMIND_COOLDOWN_MS = 60 * 1000;
+const lastRemindedAt = new Map<number, number>();
+
+function pruneExpiredCooldowns(now: number) {
+  for (const [id, timestamp] of lastRemindedAt) {
+    if (now - timestamp >= REMIND_COOLDOWN_MS) {
+      lastRemindedAt.delete(id);
+    }
+  }
+}
+
 export async function POST(
-  req: Request,
+  _req: Request,
   { params }: { params: Promise<{ id: string }> },
 ) {
   try {
     const { id } = await params;
-    const scheduleId = parseInt(id, 10);
+    const scheduleId = parsePositiveIntId(id);
 
-    if (isNaN(scheduleId)) {
+    if (scheduleId === null) {
       return new NextResponse("Invalid ID", { status: 400 });
+    }
+
+    const now = Date.now();
+    pruneExpiredCooldowns(now);
+    const previous = lastRemindedAt.get(scheduleId);
+    if (previous !== undefined && now - previous < REMIND_COOLDOWN_MS) {
+      const retryAfterSec = Math.ceil(
+        (REMIND_COOLDOWN_MS - (now - previous)) / 1000,
+      );
+      return new NextResponse(
+        `이미 리마인드를 전송했습니다. ${retryAfterSec}초 후 다시 시도해주세요.`,
+        {
+          status: 429,
+          headers: { "Retry-After": String(retryAfterSec) },
+        },
+      );
     }
 
     const schedule = await prisma.schedule.findUnique({
@@ -25,12 +53,19 @@ export async function POST(
       return new NextResponse("Schedule not found", { status: 404 });
     }
 
-    await notifySlackReminder({
-      title: schedule.title,
-      date: toYmd(schedule.date),
-      endDate: schedule.endDate ? toYmd(schedule.endDate) : undefined,
-      category: schedule.category || "OTHER",
-    });
+    lastRemindedAt.set(scheduleId, now);
+
+    try {
+      await notifySlackReminder({
+        title: schedule.title,
+        date: toYmd(schedule.date),
+        endDate: schedule.endDate ? toYmd(schedule.endDate) : undefined,
+        category: schedule.category || "OTHER",
+      });
+    } catch (err) {
+      lastRemindedAt.delete(scheduleId);
+      throw err;
+    }
 
     return NextResponse.json({ success: true });
   } catch (e) {

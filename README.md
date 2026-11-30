@@ -113,6 +113,10 @@ bun dev
 - `lint`: ESLint를 실행하여 코드를 검사합니다.
 - `postinstall`: 의존성 설치 후 `prisma generate`를 자동으로 실행합니다.
 
+## 🔒 보안 및 추후 도입 예정
+
+- **접근 제어 (추후 도입 예정)**: 사내 공용 패스코드 입력 후 장기 `HttpOnly` 서명 쿠키(예: 90일)를 발급하고, Next.js `proxy`/`middleware`에서 페이지와 API(`/api/cron/*` 제외)를 보호하는 방식으로 도입 예정입니다.
+
 ## 📚 더 알아보기 (Learn More)
 
 이 프로젝트에 사용된 기술에 대해 더 알고 싶다면 다음 리소스를 참고하세요:

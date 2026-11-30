@@ -5,33 +5,71 @@ import {
   getCachedSchedules,
   SCHEDULES_CACHE_TAG,
 } from "@/lib/scheduleCache";
+import {
+  parseYearMonthParams,
+  validateCreateSchedulePayload,
+} from "@/lib/validation";
 
 // GET /api/schedules
 export async function GET(req: Request) {
-  const { searchParams } = new URL(req.url);
-  const yearParam = searchParams.get("year");
-  const monthParam = searchParams.get("month");
-  const year = yearParam ? parseInt(yearParam, 10) : undefined;
-  const month = monthParam ? parseInt(monthParam, 10) : undefined;
-  const schedules = await getCachedSchedules(year, month);
+  try {
+    const { searchParams } = new URL(req.url);
+    const parsedParams = parseYearMonthParams(
+      searchParams.get("year"),
+      searchParams.get("month"),
+    );
 
-  return NextResponse.json(schedules);
+    if (!parsedParams.ok) {
+      return new NextResponse(parsedParams.error, { status: 400 });
+    }
+
+    const schedules = await getCachedSchedules(
+      parsedParams.data.year,
+      parsedParams.data.month,
+    );
+
+    return NextResponse.json(schedules);
+  } catch (e) {
+    console.error("GET /api/schedules error", e);
+    return new NextResponse("서버 오류", { status: 500 });
+  }
 }
 
 // POST /api/schedules
 export async function POST(req: Request) {
   try {
+    let rawBody: unknown;
+    try {
+      rawBody = await req.json();
+    } catch {
+      return new NextResponse("올바른 JSON 형식이 아닙니다.", { status: 400 });
+    }
+
+    const parsed = validateCreateSchedulePayload(rawBody);
+    if (!parsed.ok) {
+      return new NextResponse(parsed.error, { status: 400 });
+    }
+
     const { prisma } = await import("@/lib/prisma");
     const { isLeaveCategory, notifySlackLeave } = await import("@/lib/slack");
     const { toDateOnly, toYmd } = await import("@/lib/date");
-    const body = await req.json();
 
-    const employeeId = body.employeeId ? Number(body.employeeId) : null;
-    let title = body.title;
+    const {
+      date,
+      endDate,
+      time,
+      description,
+      category,
+      employeeId,
+      sendSlack,
+    } = parsed.data;
+    const isLeave = isLeaveCategory(category);
+    const resolvedEmployeeId = isLeave ? employeeId : null;
+    let title = parsed.data.title;
 
-    if (employeeId && isLeaveCategory(body.category)) {
+    if (resolvedEmployeeId && isLeave) {
       const employee = await prisma.employee.findUnique({
-        where: { id: employeeId },
+        where: { id: resolvedEmployeeId },
       });
       if (!employee) {
         return new NextResponse("사원을 찾을 수 없습니다.", { status: 400 });
@@ -39,24 +77,24 @@ export async function POST(req: Request) {
       title = employee.name;
     }
 
-    if (!title || !body.date) {
-      return new NextResponse("title, date는 필수입니다.", { status: 400 });
+    if (!title) {
+      return new NextResponse("title은 필수입니다.", { status: 400 });
     }
 
     const created = await prisma.schedule.create({
       data: {
         title,
-        description: body.description ?? null,
-        date: toDateOnly(body.date),
-        endDate: body.endDate ? toDateOnly(body.endDate) : null,
-        time: body.time ?? null,
-        category: body.category ?? "OTHER",
-        employeeId,
+        description,
+        date: toDateOnly(date),
+        endDate: endDate ? toDateOnly(endDate) : null,
+        time,
+        category,
+        employeeId: resolvedEmployeeId,
       },
     });
 
     // 휴가/반차 등록 시 슬랙 알림
-    if (isLeaveCategory(created.category) && body.sendSlack !== false) {
+    if (isLeaveCategory(created.category) && sendSlack !== false) {
       await notifySlackLeave({
         title: created.title,
         date: toYmd(created.date),
@@ -70,13 +108,15 @@ export async function POST(req: Request) {
     return NextResponse.json(
       {
         ...created,
+        description: created.description ?? undefined,
+        time: created.time ?? undefined,
         date: toYmd(created.date),
         endDate: created.endDate ? toYmd(created.endDate) : undefined,
       },
       { status: 201 },
     );
   } catch (e) {
-    console.error(e);
+    console.error("POST /api/schedules error", e);
     return new NextResponse("서버 오류", { status: 500 });
   }
 }

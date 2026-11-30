@@ -8,6 +8,10 @@ import { PrismaClientKnownRequestError } from "@prisma/client/runtime/library";
 import { SCHEDULES_CACHE_TAG } from "@/lib/scheduleCache";
 import { isLeaveCategory, notifySlackLeave } from "@/lib/slack";
 import { toDateOnly, toYmd } from "@/lib/date";
+import {
+  parsePositiveIntId,
+  validateUpdateSchedulePayload,
+} from "@/lib/validation";
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -15,10 +19,22 @@ type Ctx = { params: Promise<{ id: string }> };
 export async function PATCH(req: Request, context: Ctx) {
   try {
     const { id: rawId } = await context.params;
-    const id = Number(rawId);
+    const id = parsePositiveIntId(rawId);
 
-    if (!Number.isFinite(id)) {
+    if (id === null) {
       return new NextResponse("Invalid id", { status: 400 });
+    }
+
+    let rawBody: unknown;
+    try {
+      rawBody = await req.json();
+    } catch {
+      return new NextResponse("올바른 JSON 형식이 아닙니다.", { status: 400 });
+    }
+
+    const parsed = validateUpdateSchedulePayload(rawBody);
+    if (!parsed.ok) {
+      return new NextResponse(parsed.error, { status: 400 });
     }
 
     const existing = await prisma.schedule.findUnique({
@@ -29,22 +45,30 @@ export async function PATCH(req: Request, context: Ctx) {
       return new NextResponse("Not found", { status: 404 });
     }
 
-    const body = await req.json();
+    const body = parsed.data;
     const nextCategory = body.category ?? existing.category;
     const nextIsLeave = isLeaveCategory(nextCategory);
 
-    let employeeId =
-      body.employeeId === null
-        ? null
-        : body.employeeId
-          ? Number(body.employeeId)
-          : undefined;
+    const nextDate = body.date ?? toYmd(existing.date);
+    const nextEndDate =
+      body.endDate !== undefined
+        ? body.endDate
+        : existing.endDate
+          ? toYmd(existing.endDate)
+          : null;
 
+    if (nextEndDate && nextEndDate < nextDate) {
+      return new NextResponse("종료일은 시작일보다 앞설 수 없습니다.", {
+        status: 400,
+      });
+    }
+
+    let employeeId = body.employeeId;
     if (!nextIsLeave) {
       employeeId = null;
     }
 
-    let title = body.title ?? undefined;
+    let title = body.title;
 
     if (employeeId && nextIsLeave) {
       const employee = await prisma.employee.findUnique({
@@ -56,27 +80,17 @@ export async function PATCH(req: Request, context: Ctx) {
       title = employee.name;
     }
 
-    const normalizeNullableText = (value: unknown) => {
-      if (value === undefined) return undefined;
-      if (value === null) return null;
-      if (typeof value === "string") {
-        const trimmed = value.trim();
-        return trimmed.length > 0 ? trimmed : null;
-      }
-      return undefined;
-    };
-
     const updated = await prisma.schedule.update({
       where: { id },
       data: {
-        // 필드가 없으면 업데이트하지 않도록 undefined 유지, null/빈 문자열은 삭제(null)
+        // 필드가 없으면 업데이트하지 않도록 undefined 유지, null은 삭제
         title,
-        description: normalizeNullableText(body.description),
-        time: normalizeNullableText(body.time),
-        category: body.category ?? undefined,
+        description: body.description,
+        time: body.time,
+        category: body.category,
         date: body.date ? toDateOnly(body.date) : undefined,
         endDate:
-          body.endDate === null || body.endDate === ""
+          body.endDate === null
             ? null
             : body.endDate
               ? toDateOnly(body.endDate)
@@ -122,7 +136,7 @@ export async function PATCH(req: Request, context: Ctx) {
     if (e instanceof PrismaClientKnownRequestError && e.code === "P2025") {
       return new NextResponse("Not found", { status: 404 });
     }
-    console.error(e);
+    console.error("PATCH /api/schedules/[id] error", e);
     return new NextResponse("서버 오류", { status: 500 });
   }
 }
@@ -131,9 +145,9 @@ export async function PATCH(req: Request, context: Ctx) {
 export async function DELETE(_req: Request, context: Ctx) {
   try {
     const { id: rawId } = await context.params;
-    const id = Number(rawId);
+    const id = parsePositiveIntId(rawId);
 
-    if (!Number.isFinite(id)) {
+    if (id === null) {
       return new NextResponse("Invalid id", { status: 400 });
     }
 
@@ -150,7 +164,7 @@ export async function DELETE(_req: Request, context: Ctx) {
     if (e instanceof PrismaClientKnownRequestError && e.code === "P2025") {
       return new NextResponse("Not found", { status: 404 });
     }
-    console.error(e);
+    console.error("DELETE /api/schedules/[id] error", e);
     return new NextResponse("서버 오류", { status: 500 });
   }
 }
