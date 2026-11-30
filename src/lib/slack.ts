@@ -23,6 +23,15 @@ const formatKoreanDate = (ymd: string) => {
   return `${y}. ${m}. ${d}(${dayName})`;
 };
 
+// YYYY-MM-DD -> 3월 4일(월)
+const formatShortKoreanDate = (ymd: string) => {
+  const [y, m, d] = ymd.split("-").map(Number);
+  const date = new Date(Date.UTC(y, m - 1, d));
+  const weekdays = ["일", "월", "화", "수", "목", "금", "토"];
+  const dayName = weekdays[date.getUTCDay()];
+  return `${m}월 ${d}일(${dayName})`;
+};
+
 const sendSlackMessage = async (payload: unknown) => {
   if (!SLACK_WEBHOOK_URL) {
     console.warn("SLACK_WEBHOOK_URL is not defined");
@@ -143,4 +152,49 @@ export async function notifySlackReminder(params: {
   ];
 
   await sendSlackMessage({ attachments });
+}
+
+const LEAVE_CATEGORY_ORDER: LeaveCategory[] = [
+  "DAY_OFF",
+  "AM_HALF",
+  "PM_HALF",
+  "BIRTHDAY_HALF",
+];
+
+export async function notifySlackDailyLeave(params: {
+  date: string;
+  leaves: { name: string; category: LeaveCategory }[];
+}) {
+  const grouped = new Map<LeaveCategory, string[]>();
+  for (const leave of params.leaves) {
+    const names = grouped.get(leave.category) ?? [];
+    names.push(leave.name);
+    grouped.set(leave.category, names);
+  }
+
+  const lines = LEAVE_CATEGORY_ORDER.flatMap((category) => {
+    const names = grouped.get(category);
+    if (!names || names.length === 0) return [];
+    const sorted = [...names].sort((a, b) => a.localeCompare(b, "ko"));
+    return [`• *${CATEGORY_LABEL[category]}*: ${sorted.join(", ")}`];
+  }).join("\n");
+
+  await sendSlackMessage({
+    attachments: [
+      {
+        color: "#36a64f",
+        blocks: [
+          {
+            type: "header",
+            text: {
+              type: "plain_text",
+              text: `📅 ${formatShortKoreanDate(params.date)} 휴가 안내`,
+              emoji: true,
+            },
+          },
+          { type: "section", text: { type: "mrkdwn", text: lines } },
+        ],
+      },
+    ],
+  });
 }
