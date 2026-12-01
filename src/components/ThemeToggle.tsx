@@ -3,7 +3,11 @@
 import { useTheme } from "next-themes";
 import { useSyncExternalStore } from "react";
 
-export function ThemeToggle() {
+type ThemeToggleProps = {
+    isChristmas?: boolean;
+};
+
+export function ThemeToggle({ isChristmas = false }: ThemeToggleProps) {
     const { resolvedTheme, setTheme } = useTheme();
     const mounted = useSyncExternalStore(
         () => () => {},
@@ -11,11 +15,15 @@ export function ThemeToggle() {
         () => false,
     );
 
+    const buttonClasses = isChristmas
+        ? "p-2 rounded-lg bg-[#EAF2EC] hover:bg-[#DCE9E0] border border-[#D0E0D6] dark:bg-[#193026] dark:hover:bg-[#234033] dark:border-[#294739] text-[#1E4D3B] dark:text-[#C4DEC9] transition-colors"
+        : "p-2 rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-gray-500 dark:text-gray-400 transition-colors";
+
     if (!mounted) {
         return (
             <button
                 type="button"
-                className="w-9 h-9 p-2 rounded-lg bg-gray-100 dark:bg-slate-800 text-gray-500 dark:text-gray-400"
+                className={`w-9 h-9 ${buttonClasses}`}
                 aria-label="Toggle Dark Mode"
             />
         );
@@ -27,7 +35,7 @@ export function ThemeToggle() {
         <button
             type="button"
             onClick={() => setTheme(isDark ? "light" : "dark")}
-            className="p-2 rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-gray-500 dark:text-gray-400 transition-colors"
+            className={buttonClasses}
             aria-label="Toggle Dark Mode"
         >
             {isDark ? (

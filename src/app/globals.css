@@ -57,3 +57,39 @@ body {
 .modal-overlay-fade {
   animation: overlay-fade 0.18s ease-out;
 }
+
+/* 12월 크리스마스 테마: 은은한 눈 내림 */
+@keyframes christmas-snow-fall {
+  0% {
+    transform: translate3d(0, -16px, 0) rotate(0deg);
+    opacity: 0;
+  }
+  10% {
+    opacity: var(--snow-opacity, 0.6);
+  }
+  88% {
+    opacity: var(--snow-opacity, 0.6);
+  }
+  100% {
+    transform: translate3d(var(--snow-drift, 18px), calc(100dvh + 20px), 0)
+      rotate(var(--snow-spin, 140deg));
+    opacity: 0;
+  }
+}
+
+.christmas-snowflake {
+  animation-name: christmas-snow-fall;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .christmas-snowflake {
+    animation: none !important;
+  }
+
+  .christmas-snow-layer {
+    display: none;
+  }
+}

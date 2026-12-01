@@ -16,6 +16,10 @@ import { ScheduleModal } from "@/components/schedule/ScheduleModal";
 import { ScheduleDetailModal } from "@/components/schedule/ScheduleDetailModal";
 import { DayScheduleListModal } from "@/components/schedule/DayScheduleListModal";
 import { ThemeToggle } from "@/components/ThemeToggle";
+import {
+  ChristmasSnowfall,
+  HollyCherryIcon,
+} from "@/components/christmas/ChristmasAtmosphere";
 
 type ViewDate = {
   year: number;
@@ -114,15 +118,39 @@ export function HomePageClient({
     setListModalDate(date);
   }, []);
 
+  const isChristmas = viewDate.month === 12;
+
   return (
-    <main className="h-[100dvh] overflow-hidden flex flex-col pt-2 sm:pt-5 sm:pb-5 sm:px-4 bg-gray-50 dark:bg-slate-900 transition-colors duration-300">
-      <div className="max-w-6xl mx-auto w-full flex-1 flex flex-col min-h-0 overflow-hidden pb-3 px-2 pt-2 sm:pb-0 sm:px-0 sm:pt-0">
+    <main
+      className={`relative h-[100dvh] overflow-hidden flex flex-col pt-2 sm:pt-5 sm:pb-5 sm:px-4 transition-colors duration-300 ${
+        isChristmas
+          ? "bg-[#E9F1EC] bg-[radial-gradient(ellipse_at_top_left,_rgba(30,86,63,0.14),_transparent_48%),radial-gradient(ellipse_at_top_right,_rgba(194,43,64,0.10),_transparent_45%),radial-gradient(ellipse_at_bottom,_rgba(201,154,69,0.14),_transparent_52%)] dark:bg-[#0B1511] dark:bg-[radial-gradient(ellipse_at_top,_rgba(229,188,114,0.11),_transparent_50%),radial-gradient(ellipse_at_bottom_left,_rgba(30,86,63,0.22),_transparent_55%)]"
+          : "bg-gray-50 dark:bg-slate-900"
+      }`}
+    >
+      {isChristmas && <ChristmasSnowfall />}
+      <div className="relative z-10 max-w-6xl mx-auto w-full flex-1 flex flex-col min-h-0 overflow-hidden pb-3 px-2 pt-2 sm:pb-0 sm:px-0 sm:pt-0">
         <header className="flex items-center justify-between mb-3 shrink-0">
-          <div className="flex items-baseline gap-3">
-            <h1 className="text-xl md:text-2xl font-semibold text-slate-900 dark:text-slate-100">
-              Fruits Calendar
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            <h1
+              className={`flex items-center gap-1.5 text-xl md:text-2xl font-semibold transition-colors ${
+                isChristmas
+                  ? "text-[#163B2D] dark:text-[#F4EFE6]"
+                  : "text-slate-900 dark:text-slate-100"
+              }`}
+            >
+              {isChristmas && (
+                <HollyCherryIcon className="w-6 h-6 md:w-7 md:h-7 shrink-0" />
+              )}
+              <span>Fruits Calendar</span>
             </h1>
-            <span className="text-xs text-slate-500 dark:text-slate-400">
+            <span
+              className={`text-xs pt-0.5 transition-colors ${
+                isChristmas
+                  ? "text-[#4E6B5E] dark:text-[#98B7A6]"
+                  : "text-slate-500 dark:text-slate-400"
+              }`}
+            >
               {isCalendarLoading
                 ? "불러오는 중..."
                 : `총 ${schedules.length}개 일정`}
@@ -130,7 +158,7 @@ export function HomePageClient({
           </div>
 
           <div className="flex items-center gap-2">
-            <ThemeToggle />
+            <ThemeToggle isChristmas={isChristmas} />
             <button
               onClick={() => {
                 setIsSpinning(true);
@@ -139,7 +167,11 @@ export function HomePageClient({
                 });
               }}
               disabled={isSpinning}
-              className="md:hidden p-2 rounded-lg bg-gray-100 hover:bg-gray-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-gray-500 dark:text-gray-400 transition-colors"
+              className={`md:hidden p-2 rounded-lg transition-colors ${
+                isChristmas
+                  ? "bg-[#EAF2EC] hover:bg-[#DCE9E0] border border-[#D0E0D6] dark:bg-[#193026] dark:hover:bg-[#234033] dark:border-[#294739] text-[#1E4D3B] dark:text-[#C4DEC9]"
+                  : "bg-gray-100 hover:bg-gray-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-gray-500 dark:text-gray-400"
+              }`}
               aria-label="새로고침"
             >
               <svg
@@ -163,7 +195,11 @@ export function HomePageClient({
                 setDefaultDate(null);
                 setIsModalOpen(true);
               }}
-              className="bg-indigo-500 hover:bg-indigo-400 text-white shadow-sm rounded-full flex items-center justify-center w-9 h-9 sm:w-auto sm:h-auto sm:px-4 sm:py-2 transition-all"
+              className={`text-white shadow-sm rounded-full flex items-center justify-center w-9 h-9 sm:w-auto sm:h-auto sm:px-4 sm:py-2 transition-all ${
+                isChristmas
+                  ? "bg-[#B8293D] hover:bg-[#9E1F31] dark:bg-[#C93349] dark:hover:bg-[#DA4258] ring-1 ring-[#E5BC72]/40"
+                  : "bg-indigo-500 hover:bg-indigo-400"
+              }`}
               aria-label="일정 추가"
             >
               <span className="text-xl sm:text-base sm:mr-1 font-medium leading-none mb-0.5 sm:mb-0">
@@ -176,9 +212,23 @@ export function HomePageClient({
           </div>
         </header>
 
-        <section className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-200 dark:border-slate-700 p-2 md:p-3 flex-1 min-h-0 flex flex-col overflow-hidden">
+        <section
+          className={`relative rounded-2xl p-2 md:p-3 flex-1 min-h-0 flex flex-col overflow-hidden transition-colors duration-300 ${
+            isChristmas
+              ? "bg-[#FCFDFB]/95 dark:bg-[#12211B]/95 border border-[#C6DBCE] dark:border-[#243D33] shadow-[0_10px_32px_-12px_rgba(22,59,45,0.22)] dark:shadow-[0_12px_32px_-12px_rgba(0,0,0,0.55)]"
+              : "bg-white dark:bg-slate-800 shadow-sm border border-slate-200 dark:border-slate-700"
+          }`}
+        >
+          <div
+            aria-hidden="true"
+            className={`pointer-events-none absolute inset-x-0 top-0 h-[3px] transition-opacity duration-300 ${
+              isChristmas
+                ? "bg-gradient-to-r from-[#1E563F] via-[#C22B40] via-55% to-[#C99A45] opacity-90"
+                : "bg-gradient-to-r from-sky-400 via-indigo-500 via-55% to-violet-400 opacity-85 dark:opacity-80"
+            }`}
+          />
           {isCalendarLoading ? (
-            <ScheduleCalendarSkeleton />
+            <ScheduleCalendarSkeleton isChristmas={isChristmas} />
           ) : isError ? (
             <p className="text-sm text-red-500">
               데이터를 불러오는 중 문제가 발생했습니다.
@@ -188,6 +238,7 @@ export function HomePageClient({
               schedules={schedules}
               year={viewDate.year}
               month={viewDate.month}
+              isChristmas={isChristmas}
               onScheduleClick={setSelectedSchedule}
               onDateClick={onDateClick}
               onMonthChange={onMonthChange}
