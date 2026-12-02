@@ -3,6 +3,7 @@
 import { memo, useMemo, useState } from "react";
 import type { Schedule } from "@/types/schedule";
 import { getCategoryPrefix } from "@/constants/categories";
+import type { CalendarTheme } from "@/constants/calendarTheme";
 import { getSeoulDateKey } from "@/lib/date";
 import { useSeoulToday } from "@/hooks/useSeoulToday";
 import {
@@ -20,16 +21,116 @@ import {
   ChristmasTreeIcon,
   HolidaySparkleIcon,
 } from "@/components/christmas/ChristmasAtmosphere";
+import {
+  NewYearSparkleIcon,
+  RedSheepMiniIcon,
+} from "@/components/red-sheep/RedSheepAtmosphere";
 
 export type ScheduleCalendarProps = {
   schedules: Schedule[];
   year: number;
   month: number;
-  isChristmas?: boolean;
+  calendarTheme?: CalendarTheme;
   onScheduleClick: (schedule: Schedule) => void;
   onDateClick?: (date: string) => void;
   onMonthChange: (year: number, month: number) => void;
   onDateCountClick?: (date: string) => void;
+};
+
+type CalendarThemeStyles = {
+  surface: string;
+  navButton: string;
+  monthLabel: string;
+  weekdayBar: string;
+  sundayHeader: string;
+  saturdayHeader: string;
+  gridBorder: string;
+  emptyCell: string;
+  cellSurface: string;
+  todayPill: string;
+  sundayNumber: string;
+  saturdayNumber: string;
+  weekdayNumber: string;
+  cellFocusRing: string;
+  countBadge: string;
+  moreLink: string;
+};
+
+const CALENDAR_THEME_STYLES: Record<CalendarTheme, CalendarThemeStyles> = {
+  default: {
+    surface: "bg-white dark:bg-slate-800",
+    navButton:
+      "border-gray-300 bg-white hover:bg-gray-100 text-gray-700 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-600",
+    monthLabel: "text-slate-800 dark:text-slate-100",
+    weekdayBar:
+      "bg-gray-50 border-gray-200 text-gray-600 dark:bg-slate-900/50 dark:border-slate-700 dark:text-slate-400",
+    sundayHeader: "text-red-500 dark:text-red-400 font-semibold",
+    saturdayHeader: "text-blue-500 dark:text-blue-400 font-semibold",
+    gridBorder:
+      "bg-gray-200 dark:bg-slate-700 border-gray-200 dark:border-slate-700",
+    emptyCell: "bg-gray-50 dark:bg-slate-900/50",
+    cellSurface:
+      "bg-white dark:bg-slate-800 hover:bg-gray-50 dark:hover:bg-slate-700/50",
+    todayPill: "bg-indigo-600 text-white",
+    sundayNumber: "text-red-500 dark:text-red-400",
+    saturdayNumber: "text-blue-500 dark:text-blue-400",
+    weekdayNumber: "text-gray-500 dark:text-gray-400",
+    cellFocusRing: "focus-visible:ring-indigo-500",
+    countBadge:
+      "text-indigo-500 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-900/30",
+    moreLink:
+      "text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200",
+  },
+  christmas: {
+    surface: "bg-transparent",
+    navButton:
+      "border-[#BDD5C6] bg-[#EDF5F0] hover:bg-[#DFEDE4] text-[#174632] dark:bg-[#24342E] dark:border-[#385046] dark:text-[#DCECE4] dark:hover:bg-[#2E423A]",
+    monthLabel: "text-[#163B2D] dark:text-[#F3F5F2]",
+    weekdayBar:
+      "bg-[#EDF5F0] border-[#D4E4DA] text-[#2F5746] dark:bg-[#23312C]/85 dark:border-[#354A41] dark:text-[#B4CCC1]",
+    sundayHeader: "text-[#B8293D] dark:text-[#F07282] font-semibold",
+    saturdayHeader: "text-[#2663AA] dark:text-[#7BB1EA] font-semibold",
+    gridBorder:
+      "bg-[#CFE0D5] dark:bg-[#32463E] border-[#CFE0D5] dark:border-[#32463E]",
+    emptyCell: "bg-[#EDF4EF] dark:bg-[#18221E]",
+    cellSurface:
+      "bg-white dark:bg-[#212D28] hover:bg-[#F3F9F5] dark:hover:bg-[#293832]",
+    todayPill:
+      "bg-[#B8293D] dark:bg-[#C93349] ring-1 ring-[#E5BC72]/70 text-white",
+    sundayNumber: "text-[#C22B40] dark:text-[#F07282]",
+    saturdayNumber: "text-[#2F6DB5] dark:text-[#7BB1EA]",
+    weekdayNumber: "text-[#3B5247] dark:text-[#C8DCD3]",
+    cellFocusRing: "focus-visible:ring-[#B8293D]",
+    countBadge:
+      "text-[#1E563F] dark:text-[#88CBA8] hover:text-[#143D2C] dark:hover:text-[#B2E3CA] hover:bg-[#EAF4EE] dark:hover:bg-[#2A3F36]",
+    moreLink:
+      "text-[#4C6A5D] hover:text-[#1E4D3B] dark:text-[#A4BFB3] dark:hover:text-[#DCECE4]",
+  },
+  redSheep: {
+    surface: "bg-transparent",
+    navButton:
+      "border-[#E5C5BC] bg-[#FAF0EC] hover:bg-[#F3DFD7] text-[#7A2424] dark:bg-[#2F2A2D] dark:border-[#474044] dark:text-[#EAE3E0] dark:hover:bg-[#3B3539]",
+    monthLabel: "text-[#4A1C1C] dark:text-[#F8F4F1]",
+    weekdayBar:
+      "bg-[#FAF0EC] border-[#EBD4CC] text-[#7D4441] dark:bg-[#2D282B]/85 dark:border-[#40393D] dark:text-[#C5BCBA]",
+    sundayHeader: "text-[#C43232] dark:text-[#F87171] font-semibold",
+    saturdayHeader: "text-[#2E67A6] dark:text-[#7BB1EA] font-semibold",
+    gridBorder:
+      "bg-[#EBD5CE] dark:bg-[#3C363A] border-[#EBD5CE] dark:border-[#3C363A]",
+    emptyCell: "bg-[#FAF1ED] dark:bg-[#201D20]",
+    cellSurface:
+      "bg-white dark:bg-[#2A2629] hover:bg-[#FFF7F4] dark:hover:bg-[#342F33]",
+    todayPill:
+      "bg-[#C43232] dark:bg-[#D64545] ring-1 ring-[#F0C273]/75 text-white",
+    sundayNumber: "text-[#C43232] dark:text-[#F87171]",
+    saturdayNumber: "text-[#2E67A6] dark:text-[#7BB1EA]",
+    weekdayNumber: "text-[#5C3A38] dark:text-[#D4CCC9]",
+    cellFocusRing: "focus-visible:ring-[#C43232]",
+    countBadge:
+      "text-[#B53131] dark:text-[#F29C92] hover:text-[#8E1F1F] dark:hover:text-[#F8C2BB] hover:bg-[#FDEEEB] dark:hover:bg-[#3A2E31]",
+    moreLink:
+      "text-[#855553] hover:text-[#5B2222] dark:text-[#B9AFAF] dark:hover:text-[#EAE3E0]",
+  },
 };
 
 const WEEK_DAYS = ["일", "월", "화", "수", "목", "금", "토"];
@@ -38,7 +139,7 @@ export const ScheduleCalendar = memo(function ScheduleCalendar({
   schedules,
   year,
   month,
-  isChristmas = false,
+  calendarTheme = "default",
   onScheduleClick,
   onDateClick,
   onMonthChange,
@@ -82,22 +183,18 @@ export const ScheduleCalendar = memo(function ScheduleCalendar({
   };
 
   const monthLabel = `${year}년 ${month}월`;
-  const navButtonClass = isChristmas
-    ? "border-[#BDD5C6] bg-[#EDF5F0] hover:bg-[#DFEDE4] text-[#174632] dark:bg-[#193026] dark:border-[#2C4C3D] dark:text-[#CBE3D4] dark:hover:bg-[#223F32]"
-    : "border-gray-300 bg-white hover:bg-gray-100 text-gray-700 dark:bg-slate-700 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-600";
+  const styles = CALENDAR_THEME_STYLES[calendarTheme];
 
   return (
     <div
-      className={`flex-1 min-h-0 flex flex-col gap-1.5 w-full h-full ${
-        isChristmas ? "bg-transparent" : "bg-white dark:bg-slate-800"
-      }`}
+      className={`flex-1 min-h-0 flex flex-col gap-1.5 w-full h-full ${styles.surface}`}
     >
       <div className="flex items-center justify-between mb-1 gap-2 shrink-0">
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 min-w-12 sm:min-w-20">
           <button
             type="button"
             onClick={handleToday}
-            className={`text-xs px-3 py-1 rounded-full border transition-colors ${navButtonClass}`}
+            className={`text-xs px-3 py-1 rounded-full border transition-colors ${styles.navButton}`}
           >
             오늘
           </button>
@@ -107,16 +204,12 @@ export const ScheduleCalendar = memo(function ScheduleCalendar({
             type="button"
             aria-label="이전 달"
             onClick={() => changeMonth(-1)}
-            className={`text-xs w-7 h-7 inline-flex items-center justify-center rounded-full border transition-colors ${navButtonClass}`}
+            className={`text-xs w-7 h-7 inline-flex items-center justify-center rounded-full border transition-colors ${styles.navButton}`}
           >
             ◀
           </button>
           <div
-            className={`text-sm md:text-base font-semibold transition-colors ${
-              isChristmas
-                ? "text-[#163B2D] dark:text-[#F4EFE6]"
-                : "text-slate-800 dark:text-slate-100"
-            }`}
+            className={`text-sm md:text-base font-semibold transition-colors ${styles.monthLabel}`}
           >
             {monthLabel}
           </div>
@@ -124,20 +217,23 @@ export const ScheduleCalendar = memo(function ScheduleCalendar({
             type="button"
             aria-label="다음 달"
             onClick={() => changeMonth(1)}
-            className={`text-xs w-7 h-7 inline-flex items-center justify-center rounded-full border transition-colors ${navButtonClass}`}
+            className={`text-xs w-7 h-7 inline-flex items-center justify-center rounded-full border transition-colors ${styles.navButton}`}
           >
             ▶
           </button>
         </div>
-        <div className="w-12 sm:w-16" />
+        <div className="min-w-12 sm:min-w-20 flex justify-end">
+          {calendarTheme === "redSheep" && (
+            <span className="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#FAF0EC] border border-[#E7C9C0] text-[11px] font-medium text-[#8B2A2A] dark:bg-[#312B2E] dark:border-[#494044] dark:text-[#F4CB7D]">
+              <RedSheepMiniIcon className="w-3.5 h-3.5 shrink-0" />
+              <span>정미년</span>
+            </span>
+          )}
+        </div>
       </div>
 
       <div
-        className={`grid grid-cols-7 text-center text-[11px] rounded-md border font-medium shrink-0 ${
-          isChristmas
-            ? "bg-[#EDF5F0] border-[#D4E4DA] text-[#2F5746] dark:bg-[#162921]/70 dark:border-[#223B30] dark:text-[#8FB09F]"
-            : "bg-gray-50 border-gray-200 text-gray-600 dark:bg-slate-900/50 dark:border-slate-700 dark:text-slate-400"
-        }`}
+        className={`grid grid-cols-7 text-center text-[11px] rounded-md border font-medium shrink-0 ${styles.weekdayBar}`}
       >
         {WEEK_DAYS.map((day, index) => {
           const isSunday = index === 0;
@@ -148,13 +244,9 @@ export const ScheduleCalendar = memo(function ScheduleCalendar({
               key={day}
               className={`py-1 ${
                 isSunday
-                  ? isChristmas
-                    ? "text-[#B8293D] dark:text-[#EE6B7D] font-semibold"
-                    : "text-red-500 dark:text-red-400 font-semibold"
+                  ? styles.sundayHeader
                   : isSaturday
-                    ? isChristmas
-                      ? "text-[#2663AA] dark:text-[#7BB1EA] font-semibold"
-                      : "text-blue-500 dark:text-blue-400 font-semibold"
+                    ? styles.saturdayHeader
                     : ""
               }`}
             >
@@ -165,11 +257,7 @@ export const ScheduleCalendar = memo(function ScheduleCalendar({
       </div>
 
       <div
-        className={`hidden sm:grid flex-1 min-h-0 grid-rows-6 gap-[2px] text-[11px] border rounded-md overflow-hidden ${
-          isChristmas
-            ? "bg-[#CFE0D5] dark:bg-[#20362C] border-[#CFE0D5] dark:border-[#20362C]"
-            : "bg-gray-200 dark:bg-slate-700 border-gray-200 dark:border-slate-700"
-        }`}
+        className={`hidden sm:grid flex-1 min-h-0 grid-rows-6 gap-[2px] text-[11px] border rounded-md overflow-hidden ${styles.gridBorder}`}
       >
         {weeks.map((week, weekIndex) => {
           const layout = weekLayouts[weekIndex];
@@ -184,11 +272,7 @@ export const ScheduleCalendar = memo(function ScheduleCalendar({
                   return (
                     <div
                       key={`${weekIndex}-${dayIndex}`}
-                      className={`min-h-0 ${
-                        isChristmas
-                          ? "bg-[#EDF4EF] dark:bg-[#0D1A15]"
-                          : "bg-gray-50 dark:bg-slate-900/50"
-                      }`}
+                      className={`min-h-0 ${styles.emptyCell}`}
                     />
                   );
                 }
@@ -226,33 +310,29 @@ export const ScheduleCalendar = memo(function ScheduleCalendar({
                   cell.date.getMonth() === today.month &&
                   cell.date.getDate() === today.day;
                 const isChristmasDay =
-                  isChristmas && cell.date.getDate() === 25;
+                  calendarTheme === "christmas" && cell.date.getDate() === 25;
+                const isRedSheepNewYear =
+                  calendarTheme === "redSheep" && cell.date.getDate() === 1;
 
                 const cellSurfaceClass = isChristmasDay
-                  ? "bg-gradient-to-br from-[#FFF1D6] via-[#FFE9E9] to-[#E9F5ED] hover:from-[#FEE9C3] hover:via-[#FDDDDD] hover:to-[#DFF0E5] dark:from-[#262017] dark:via-[#26181B] dark:to-[#152820] dark:hover:from-[#2E261B] dark:hover:via-[#2E1D21] dark:hover:to-[#1B3228] ring-1 ring-inset ring-[#D6A64E]/90 dark:ring-[#D9AE62]/45"
-                  : isChristmas
-                    ? "bg-white dark:bg-[#13241D] hover:bg-[#F3F9F5] dark:hover:bg-[#1A3127]"
-                    : "bg-white dark:bg-slate-800 hover:bg-gray-50 dark:hover:bg-slate-700/50";
+                  ? "bg-gradient-to-br from-[#FFF1D6] via-[#FFE9E9] to-[#E9F5ED] hover:from-[#FEE9C3] hover:via-[#FDDDDD] hover:to-[#DFF0E5] dark:from-[#383022] dark:via-[#36262A] dark:to-[#22382E] dark:hover:from-[#423828] dark:hover:via-[#402D32] dark:hover:to-[#294337] ring-1 ring-inset ring-[#D6A64E]/90 dark:ring-[#E5BC72]/55"
+                  : isRedSheepNewYear
+                    ? "bg-gradient-to-br from-[#FFF3D9] via-[#FFECE5] to-[#FDE4E1] hover:from-[#FEEBC4] hover:via-[#FFE2D8] hover:to-[#FBD8D4] dark:from-[#3C3027] dark:via-[#3A282B] dark:to-[#32262A] dark:hover:from-[#46382D] dark:hover:via-[#442F33] dark:hover:to-[#3B2D32] ring-1 ring-inset ring-[#DFAB4F]/90 dark:ring-[#F0C273]/55"
+                    : styles.cellSurface;
 
                 const dayNumberClass = isToday
-                  ? isChristmas
-                    ? "inline-flex items-center justify-center w-4 h-4 sm:w-5 sm:h-5 ml-0.5 mt-0.5 pt-px tabular-nums rounded-full bg-[#B8293D] dark:bg-[#C93349] ring-1 ring-[#E5BC72]/70 text-[10px] sm:text-xs font-semibold text-white text-center"
-                    : "inline-flex items-center justify-center w-4 h-4 sm:w-5 sm:h-5 ml-0.5 mt-0.5 pt-px tabular-nums rounded-full bg-indigo-600 text-[10px] sm:text-xs font-semibold text-white text-center"
+                  ? `inline-flex items-center justify-center w-4 h-4 sm:w-5 sm:h-5 ml-0.5 mt-0.5 pt-px tabular-nums rounded-full text-[10px] sm:text-xs font-semibold text-center ${styles.todayPill}`
                   : isChristmasDay
                     ? "inline-flex items-center justify-center w-4 h-4 sm:w-5 sm:h-5 ml-0.5 mt-0.5 pt-px tabular-nums rounded-full bg-[#B8293D]/15 dark:bg-[#DF4359]/22 text-[10px] sm:text-xs font-bold text-[#A51D31] dark:text-[#FF8596] text-center"
-                    : `inline-flex items-center justify-center w-4 h-4 sm:w-5 sm:h-5 ml-0.5 mt-0.5 pt-px tabular-nums text-[10px] sm:text-xs font-semibold ${
-                        cell.date.getDay() === 0
-                          ? isChristmas
-                            ? "text-[#C22B40] dark:text-[#EE6B7D]"
-                            : "text-red-500 dark:text-red-400"
-                          : cell.date.getDay() === 6
-                            ? isChristmas
-                              ? "text-[#2F6DB5] dark:text-[#7BB1EA]"
-                              : "text-blue-500 dark:text-blue-400"
-                            : isChristmas
-                              ? "text-[#3B5247] dark:text-[#A9C2B5]"
-                              : "text-gray-500 dark:text-gray-400"
-                      }`;
+                    : isRedSheepNewYear
+                      ? "inline-flex items-center justify-center w-4 h-4 sm:w-5 sm:h-5 ml-0.5 mt-0.5 pt-px tabular-nums rounded-full bg-[#C43232]/15 dark:bg-[#E04B4B]/24 text-[10px] sm:text-xs font-bold text-[#A92323] dark:text-[#FF8C8C] text-center"
+                      : `inline-flex items-center justify-center w-4 h-4 sm:w-5 sm:h-5 ml-0.5 mt-0.5 pt-px tabular-nums text-[10px] sm:text-xs font-semibold ${
+                          cell.date.getDay() === 0
+                            ? styles.sundayNumber
+                            : cell.date.getDay() === 6
+                              ? styles.saturdayNumber
+                              : styles.weekdayNumber
+                        }`;
 
                 return (
                   <div
@@ -262,15 +342,14 @@ export const ScheduleCalendar = memo(function ScheduleCalendar({
                     <button
                       type="button"
                       aria-label={`${dateKey} 일정 추가`}
-                      className={`absolute inset-0 focus-visible:ring-2 focus-visible:ring-inset ${
-                        isChristmas
-                          ? "focus-visible:ring-[#B8293D]"
-                          : "focus-visible:ring-indigo-500"
-                      }`}
+                      className={`absolute inset-0 focus-visible:ring-2 focus-visible:ring-inset ${styles.cellFocusRing}`}
                       onClick={() => onDateClick?.(dateKey)}
                     />
                     {isChristmasDay && (
                       <HolidaySparkleIcon className="pointer-events-none absolute right-1.5 bottom-1 w-4 h-4 text-[#C99A45]/40 dark:text-[#ECC376]/20" />
+                    )}
+                    {isRedSheepNewYear && (
+                      <NewYearSparkleIcon className="pointer-events-none absolute right-1.5 bottom-1 w-4 h-4 text-[#D69A38]/45 dark:text-[#F2C775]/22" />
                     )}
                     <div className="relative pointer-events-none flex items-center justify-between mb-1 shrink-0">
                       <div className="flex items-center gap-1 min-w-0">
@@ -285,6 +364,14 @@ export const ScheduleCalendar = memo(function ScheduleCalendar({
                             </span>
                           </>
                         )}
+                        {isRedSheepNewYear && (
+                          <>
+                            <RedSheepMiniIcon className="w-3.5 h-3.5 shrink-0 mt-0.5" />
+                            <span className="hidden lg:inline-flex items-center px-1 py-px mt-0.5 rounded bg-[#D69A38]/15 dark:bg-[#F2C775]/15 text-[9px] font-semibold tracking-tight text-[#9B6919] dark:text-[#F2C775] leading-none">
+                              새해
+                            </span>
+                          </>
+                        )}
                       </div>
                       {allDaySchedules.length > 0 && (
                         <button
@@ -294,11 +381,7 @@ export const ScheduleCalendar = memo(function ScheduleCalendar({
                             if (onDateCountClick) onDateCountClick(dateKey);
                           }}
                           aria-label={`${dateKey} 일정 ${allDaySchedules.length}개 보기`}
-                          className={`pointer-events-auto text-[9px] sm:text-[11px] font-medium px-1 rounded transition-colors shrink-0 ${
-                            isChristmas
-                              ? "text-[#1E563F] dark:text-[#82C9A6] hover:text-[#143D2C] dark:hover:text-[#A9E0C4] hover:bg-[#EAF4EE] dark:hover:bg-[#1E3B2E]"
-                              : "text-indigo-500 dark:text-indigo-400 hover:text-indigo-700 dark:hover:text-indigo-300 hover:bg-indigo-50 dark:hover:bg-indigo-900/30"
-                          }`}
+                          className={`pointer-events-auto text-[9px] sm:text-[11px] font-medium px-1 rounded transition-colors shrink-0 ${styles.countBadge}`}
                         >
                           {allDaySchedules.length}개
                         </button>
@@ -346,11 +429,7 @@ export const ScheduleCalendar = memo(function ScheduleCalendar({
                             event.stopPropagation();
                             onDateCountClick?.(dateKey);
                           }}
-                          className={`pointer-events-auto block text-left text-[10px] leading-none pt-0.5 font-medium cursor-pointer ${
-                            isChristmas
-                              ? "text-[#4C6A5D] hover:text-[#1E4D3B] dark:text-[#8FB09F] dark:hover:text-[#CBE3D4]"
-                              : "text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200"
-                          }`}
+                          className={`pointer-events-auto block text-left text-[10px] leading-none pt-0.5 font-medium cursor-pointer ${styles.moreLink}`}
                         >
                           + {hiddenCount}개 더
                         </button>
@@ -402,7 +481,7 @@ export const ScheduleCalendar = memo(function ScheduleCalendar({
         allSchedulesByDate={allSchedulesByDate}
         activeDate={activeDate}
         todayKey={todayKey}
-        isChristmas={isChristmas}
+        calendarTheme={calendarTheme}
         onSelectDate={setSelectedDate}
         onDateClick={onDateClick}
         onScheduleClick={onScheduleClick}
