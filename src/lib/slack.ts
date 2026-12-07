@@ -140,40 +140,49 @@ export async function notifySlackReminder(params: {
   await sendSlackMessage({ attachments });
 }
 
-export async function notifySlackDailyLeave(params: {
+type DailyLeaves = {
   date: string;
   leaves: { name: string; category: LeaveCategory }[];
-}) {
+};
+
+const formatLeaveLines = (leaves: DailyLeaves["leaves"]) => {
   const grouped = new Map<LeaveCategory, string[]>();
-  for (const leave of params.leaves) {
+  for (const leave of leaves) {
     const names = grouped.get(leave.category) ?? [];
     names.push(leave.name);
     grouped.set(leave.category, names);
   }
 
-  const lines = LEAVE_CATEGORY_ORDER.flatMap((category) => {
+  return LEAVE_CATEGORY_ORDER.flatMap((category) => {
     const names = grouped.get(category);
     if (!names || names.length === 0) return [];
     const sorted = [...names].sort((a, b) => a.localeCompare(b, "ko"));
     return [`• *${CATEGORY_META[category].label}*: ${sorted.join(", ")}`];
   }).join("\n");
+};
 
-  await sendSlackMessage({
-    attachments: [
-      {
-        color: "#36a64f",
-        blocks: [
-          {
-            type: "header",
-            text: {
-              type: "plain_text",
-              text: `📅 ${formatShortKoreanDate(params.date)} 휴가 안내`,
-              emoji: true,
-            },
-          },
-          { type: "section", text: { type: "mrkdwn", text: lines } },
-        ],
+// 오늘 휴가자 + 다음 근무일 휴가 예정자. 대상이 없는 쪽은 블록 생략
+export async function notifySlackDailyLeave(params: {
+  today: DailyLeaves;
+  next: DailyLeaves;
+}) {
+  const sections = [
+    { emoji: "📅", suffix: "휴가 안내", ...params.today },
+    { emoji: "🔔", suffix: "휴가 예정", ...params.next },
+  ].filter((s) => s.leaves.length > 0);
+
+  const blocks = sections.flatMap((s, i) => [
+    ...(i > 0 ? [{ type: "divider" }] : []),
+    {
+      type: "header",
+      text: {
+        type: "plain_text",
+        text: `${s.emoji} ${formatShortKoreanDate(s.date)} ${s.suffix}`,
+        emoji: true,
       },
-    ],
-  });
+    },
+    { type: "section", text: { type: "mrkdwn", text: formatLeaveLines(s.leaves) } },
+  ]);
+
+  await sendSlackMessage({ attachments: [{ color: "#36a64f", blocks }] });
 }
