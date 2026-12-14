@@ -55,9 +55,13 @@ export function ScheduleDetailModal({
     (isLeaveCategory(schedule.category)
       ? (employees.find((emp) => emp.name === schedule.title)?.id ?? null)
       : null);
-  const selectedEmployee = employees.find(
-    (emp) => emp.id === matchedEmployeeId,
-  );
+  // 퇴사자는 목록에 없으므로, 기존 연결 그대로면 일정 title(저장된 이름)로 표시한다
+  const selectedEmployee =
+    employees.find((emp) => emp.id === matchedEmployeeId) ??
+    (isLeaveCategory(schedule.category) &&
+    matchedEmployeeId === (schedule.employeeId ?? null)
+      ? { id: matchedEmployeeId, name: schedule.title }
+      : undefined);
 
   const categoryMeta = getCategoryMeta(schedule.category);
 
