@@ -5,7 +5,9 @@ import { prisma } from "@/lib/prisma";
 // GET /api/employees
 export async function GET() {
   try {
+    // 퇴사자는 선택 목록에서 숨긴다(기존 일정 연결은 유지)
     const employees = await prisma.employee.findMany({
+      where: { resignedAt: null },
       select: {
         id: true,
         name: true,

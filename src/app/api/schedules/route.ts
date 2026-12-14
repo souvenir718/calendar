@@ -74,6 +74,9 @@ export async function POST(req: Request) {
       if (!employee) {
         return new NextResponse("사원을 찾을 수 없습니다.", { status: 400 });
       }
+      if (employee.resignedAt) {
+        return new NextResponse("퇴사한 사원입니다.", { status: 400 });
+      }
       title = employee.name;
     }
 

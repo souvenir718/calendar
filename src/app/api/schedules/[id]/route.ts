@@ -77,6 +77,10 @@ export async function PATCH(req: Request, context: Ctx) {
       if (!employee) {
         return new NextResponse("사원을 찾을 수 없습니다.", { status: 400 });
       }
+      // 이미 연결된 퇴사자 일정의 날짜·설명 수정은 허용, 퇴사자로 새로 바꾸는 것만 막는다
+      if (employee.resignedAt && employeeId !== existing.employeeId) {
+        return new NextResponse("퇴사한 사원입니다.", { status: 400 });
+      }
       title = employee.name;
     }
 
