@@ -8,6 +8,9 @@ import { getCategoryMeta, isLeaveCategory } from "@/constants/categories";
 import { useEmployees } from "@/hooks/useEmployees";
 import { ModalShell } from "./ModalShell";
 
+// http(s)만 링크로 만들어 javascript: 등은 차단. 괄호·끝 문장부호(.,!?)는 URL에서 제외
+const URL_PATTERN = /(https?:\/\/[^\s()<>]*[^\s()<>.,!?])/;
+
 export type ScheduleDetailModalProps = {
   schedule: Schedule;
   isDeleting?: boolean;
@@ -347,8 +350,23 @@ export function ScheduleDetailModal({
               placeholder="설명을 입력하세요."
             />
           ) : schedule.description ? (
-            <div className="rounded-xl border border-gray-200 dark:border-slate-600 bg-white dark:bg-slate-700/50 px-3 py-2 text-sm text-gray-800 dark:text-gray-200 whitespace-pre-wrap">
-              {schedule.description}
+            <div className="rounded-xl border border-gray-200 dark:border-slate-600 bg-white dark:bg-slate-700/50 px-3 py-2 text-sm text-gray-800 dark:text-gray-200 whitespace-pre-wrap wrap-anywhere">
+              {schedule.description.split(URL_PATTERN).map((part, i) =>
+                // split에 캡처 그룹이 있어 홀수 인덱스가 URL
+                i % 2 === 1 ? (
+                  <a
+                    key={i}
+                    href={part}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-indigo-600 dark:text-indigo-300 underline underline-offset-2 hover:text-indigo-500"
+                  >
+                    {part}
+                  </a>
+                ) : (
+                  part
+                ),
+              )}
             </div>
           ) : (
             <div className="rounded-xl border border-dashed border-gray-200 dark:border-slate-700 px-3 py-2 text-xs text-gray-400 dark:text-gray-500">
