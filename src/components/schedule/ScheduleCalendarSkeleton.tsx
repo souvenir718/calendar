@@ -1,6 +1,9 @@
 import type { CalendarTheme } from "@/constants/calendarTheme";
+import { buildCalendarWeeks } from "./calendarLayout";
 
 type ScheduleCalendarSkeletonProps = {
+  year: number;
+  month: number;
   calendarTheme?: CalendarTheme;
 };
 
@@ -47,9 +50,12 @@ const SKELETON_PALETTE: Record<CalendarTheme, SkeletonPalette> = {
 };
 
 export function ScheduleCalendarSkeleton({
+  year,
+  month,
   calendarTheme = "default",
 }: ScheduleCalendarSkeletonProps) {
   const palette = SKELETON_PALETTE[calendarTheme];
+  const weekCount = buildCalendarWeeks(year, month - 1).length;
 
   return (
     <div
@@ -79,11 +85,12 @@ export function ScheduleCalendarSkeleton({
         ))}
       </div>
 
-      {/* 달력 바디 스켈레톤 (6주 고정) */}
+      {/* 달력 바디 스켈레톤 (실제 달력과 같은 주 수) */}
       <div
-        className={`flex-1 min-h-0 grid grid-cols-7 grid-rows-6 gap-[2px] border rounded-md overflow-hidden ${palette.gridBg}`}
+        className={`flex-1 min-h-0 grid grid-cols-7 gap-[2px] border rounded-md overflow-hidden ${palette.gridBg}`}
+        style={{ gridTemplateRows: `repeat(${weekCount}, minmax(0, 1fr))` }}
       >
-        {[...Array(6)].map((_, weekIndex) =>
+        {[...Array(weekCount)].map((_, weekIndex) =>
           [...Array(7)].map((_, dayIndex) => (
             <div
               key={`${weekIndex}-${dayIndex}`}

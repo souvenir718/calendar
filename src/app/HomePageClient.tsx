@@ -178,11 +178,11 @@ export function HomePageClient({
 
   return (
     <main
-      className={`relative h-[100dvh] overflow-hidden flex flex-col pt-2 sm:pt-5 sm:pb-5 sm:px-4 transition-colors duration-300 ${themeStyles.mainBg}`}
+      className={`relative h-[100dvh] overflow-hidden flex flex-col pt-2 sm:pt-5 sm:pb-5 sm:px-4 sm:[@media(max-height:600px)]:pt-1 sm:[@media(max-height:600px)]:pb-1 transition-colors duration-300 ${themeStyles.mainBg}`}
     >
       {calendarTheme === "christmas" && <ChristmasSnowfall />}
       <div className="relative z-10 max-w-6xl mx-auto w-full flex-1 flex flex-col min-h-0 overflow-hidden pb-3 px-2 pt-2 sm:pb-0 sm:px-0 sm:pt-0">
-        <header className="flex items-center justify-between mb-3 shrink-0">
+        <header className="flex items-center justify-between mb-3 sm:[@media(max-height:600px)]:mb-1.5 shrink-0">
           <div className="flex items-center gap-2.5 sm:gap-3">
             <h1
               className={`flex items-center gap-1.5 text-xl md:text-2xl font-semibold transition-colors ${themeStyles.heading}`}
@@ -259,7 +259,11 @@ export function HomePageClient({
             className={`pointer-events-none absolute inset-x-0 top-0 h-[3px] transition-opacity duration-300 ${themeStyles.topAccentBar}`}
           />
           {isCalendarLoading ? (
-            <ScheduleCalendarSkeleton calendarTheme={calendarTheme} />
+            <ScheduleCalendarSkeleton
+              year={viewDate.year}
+              month={viewDate.month}
+              calendarTheme={calendarTheme}
+            />
           ) : isError ? (
             <p className="text-sm text-red-500">
               데이터를 불러오는 중 문제가 발생했습니다.

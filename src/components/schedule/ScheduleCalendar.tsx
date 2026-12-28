@@ -11,6 +11,7 @@ import {
   buildWeekLayouts,
   getCalendarCategoryClasses,
   getSpanBarClasses,
+  getWeekMinHeight,
   groupSchedulesByDate,
   MAX_VISIBLE_SCHEDULE_ROWS,
   SCHEDULE_BAR_GAP,
@@ -171,6 +172,13 @@ export const ScheduleCalendar = memo(function ScheduleCalendar({
     [multiDaySchedules, weeks],
   );
 
+  const gridTemplateRows = weeks
+    .map(
+      (week, index) =>
+        `minmax(${getWeekMinHeight(week, weekLayouts[index], allSchedulesByDate, listSchedulesByDate)}px, 1fr)`,
+    )
+    .join(" ");
+
   const changeMonth = (offset: number) => {
     const nextDate = new Date(year, monthIndex + offset, 1);
     onMonthChange(nextDate.getFullYear(), nextDate.getMonth() + 1);
@@ -257,7 +265,8 @@ export const ScheduleCalendar = memo(function ScheduleCalendar({
       </div>
 
       <div
-        className={`hidden sm:grid flex-1 min-h-0 grid-rows-6 gap-[2px] text-[11px] border rounded-md overflow-hidden ${styles.gridBorder}`}
+        className={`hidden sm:grid flex-1 min-h-0 gap-[2px] text-[11px] border rounded-md overflow-x-hidden overflow-y-auto ${styles.gridBorder}`}
+        style={{ gridTemplateRows }}
       >
         {weeks.map((week, weekIndex) => {
           const layout = weekLayouts[weekIndex];
@@ -337,7 +346,7 @@ export const ScheduleCalendar = memo(function ScheduleCalendar({
                 return (
                   <div
                     key={`${weekIndex}-${dayIndex}`}
-                    className={`relative min-h-0 flex flex-col p-1 transition-colors overflow-hidden ${cellSurfaceClass}`}
+                    className={`relative min-h-0 flex flex-col p-1 pb-0.5 transition-colors overflow-hidden ${cellSurfaceClass}`}
                   >
                     <button
                       type="button"

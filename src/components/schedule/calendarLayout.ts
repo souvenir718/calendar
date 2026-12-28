@@ -31,6 +31,10 @@ export type WeekLayout = {
 export const MAX_VISIBLE_SCHEDULE_ROWS = 3;
 export const SCHEDULE_BAR_HEIGHT = 20;
 export const SCHEDULE_BAR_GAP = 3;
+// 셀 위 여백과 날짜 줄(30px) + 아래 여백(2px)
+const CELL_BASE_HEIGHT = 32;
+// "+ N개 더" 줄: 간격 3px + 위 여백 2px + 글자 10px
+const MORE_LINK_HEIGHT = 15;
 
 export function getCalendarCategoryClasses(category?: Schedule["category"]) {
   return `${getCategoryMeta(category).cardClassName} hover:brightness-95`;
@@ -117,10 +121,6 @@ export function buildCalendarWeeks(
       currentWeek.push({ date: null, key: null });
     }
     weeks.push(currentWeek);
-  }
-
-  while (weeks.length < 6) {
-    weeks.push(Array.from({ length: 7 }, () => ({ date: null, key: null })));
   }
 
   return weeks;
@@ -274,4 +274,35 @@ export function buildWeekLayouts(
       visibleMultiDayCounts: visibleMultiDayCountByColumn,
     };
   });
+}
+
+/** 그 주의 일정이 잘리지 않고 모두 보이는 최소 높이(px) */
+export function getWeekMinHeight(
+  week: CalendarCell[],
+  layout: WeekLayout,
+  allSchedulesByDate: Map<string, Schedule[]>,
+  listSchedulesByDate: Map<string, Schedule[]>,
+) {
+  return Math.max(
+    ...week.map(({ key }, column) => {
+      const total = key ? (allSchedulesByDate.get(key)?.length ?? 0) : 0;
+      const singles = key ? (listSchedulesByDate.get(key)?.length ?? 0) : 0;
+      const reserved = layout.reservedRows[column];
+      const visibleSingles = Math.min(
+        singles,
+        MAX_VISIBLE_SCHEDULE_ROWS - reserved,
+      );
+      // 일정이 없는 주도 막대 한 줄 높이는 확보한다
+      const rows = Math.max(1, reserved + visibleSingles);
+      const hasHidden =
+        total > layout.visibleMultiDayCounts[column] + visibleSingles;
+
+      return (
+        CELL_BASE_HEIGHT +
+        rows * SCHEDULE_BAR_HEIGHT +
+        (rows - 1) * SCHEDULE_BAR_GAP +
+        (hasHidden ? MORE_LINK_HEIGHT : 0)
+      );
+    }),
+  );
 }
