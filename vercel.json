@@ -1,3 +1,4 @@
 {
+  "regions": ["hnd1"],
   "crons": [{ "path": "/api/cron/daily-leave", "schedule": "0 0 * * 1-5" }]
 }
